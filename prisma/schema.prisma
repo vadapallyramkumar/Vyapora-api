@@ -274,6 +274,13 @@ model StoreSetting {
   instagramUrl         String   @default("https://www.instagram.com/babypleats")
   email                String   @default("hello@babypleats.com")
   whatsappGreeting     String   @default("Hi Baby Pleats!")
+  brandColor           String   @default("#A02C68")
+  brandColorDark       String   @default("#8B235A")
+  backgroundColor      String   @default("#FFF8F5")
+  accentColor          String   @default("#F5E6EC")
+  accentSoftColor      String   @default("#FBF0F4")
+  borderColor          String   @default("#E8D0DA")
+  inkColor             String   @default("#7A1B30")
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 }

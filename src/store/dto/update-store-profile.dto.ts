@@ -169,4 +169,46 @@ export class UpdateStoreProfileDto {
   @IsString()
   @MaxLength(120)
   whatsappGreeting!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'brandColor must be a hex color like #A02C68',
+  })
+  brandColor!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'brandColorDark must be a hex color like #8B235A',
+  })
+  brandColorDark!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'backgroundColor must be a hex color like #FFF8F5',
+  })
+  backgroundColor!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'accentColor must be a hex color like #F5E6EC',
+  })
+  accentColor!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'accentSoftColor must be a hex color like #FBF0F4',
+  })
+  accentSoftColor!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'borderColor must be a hex color like #E8D0DA',
+  })
+  borderColor!: string;
+
+  @trimString()
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: 'inkColor must be a hex color like #7A1B30',
+  })
+  inkColor!: string;
 }

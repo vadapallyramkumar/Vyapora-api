@@ -29,6 +29,13 @@ export function mapStoreProfile(row: StoreSetting) {
     instagramUrl: row.instagramUrl,
     email: row.email,
     whatsappGreeting: row.whatsappGreeting,
+    brandColor: row.brandColor,
+    brandColorDark: row.brandColorDark,
+    backgroundColor: row.backgroundColor,
+    accentColor: row.accentColor,
+    accentSoftColor: row.accentSoftColor,
+    borderColor: row.borderColor,
+    inkColor: row.inkColor,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

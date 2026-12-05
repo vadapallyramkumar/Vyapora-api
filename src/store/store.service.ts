@@ -47,6 +47,13 @@ export class StoreService {
         instagramUrl: body.instagramUrl,
         email: body.email,
         whatsappGreeting: body.whatsappGreeting,
+        brandColor: body.brandColor,
+        brandColorDark: body.brandColorDark,
+        backgroundColor: body.backgroundColor,
+        accentColor: body.accentColor,
+        accentSoftColor: body.accentSoftColor,
+        borderColor: body.borderColor,
+        inkColor: body.inkColor,
       },
     });
     return mapStoreProfile(row);
