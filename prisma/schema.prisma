@@ -1,0 +1,294 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id
+  slug        String    @unique
+  name        String
+  image       String
+  description String
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  /// Merchandising filter: budgetFriendly | readyToDispatch | bestseller
+  filter      String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id             String   @id
+  slug           String   @unique
+  name           String
+  categoryId     String
+  category       Category @relation(fields: [categoryId], references: [id])
+  subcategory    String?
+  description    String
+  fabric         String?
+  care           String   @default("[]")
+  images         String
+  colorGalleries String   @default("[]")
+  variants       String
+  isNew          Boolean  @default(false)
+  featured       Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  rating         Float?
+  reviewsCount   Int?
+  tags           String   @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+enum SocialMediaType {
+  image
+  video
+}
+
+model HeroImage {
+  id        String   @id @default(uuid())
+  url       String
+  mobileUrl String?
+  alt       String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PromotionalMessage {
+  id        String   @id @default(uuid())
+  message   String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SocialLink {
+  id        String          @id @default(uuid())
+  url       String
+  type      SocialMediaType
+  sortOrder Int             @default(0)
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  role         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum OrderStatus {
+  pending_payment
+  new
+  confirmed
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  cod
+  razorpay
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+}
+
+model Order {
+  id                           String        @id
+  seq                          Int           @unique
+  status                       OrderStatus
+  source                       String        @default("website")
+  customerName                 String
+  customerEmail                String
+  customerPhone                String
+  address                      String
+  city                         String
+  state                        String
+  pincode                      String
+  notes                        String?
+  paymentMethod                PaymentMethod
+  paymentStatus                PaymentStatus @default(pending)
+  razorpayOrderId              String?       @unique
+  razorpayPaymentId            String?
+  subtotal                     Float
+  shipping                     Float
+  total                        Float
+  currency                     String        @default("INR")
+  discount                     Float         @default(0)
+  couponCode                   String?
+  couponId                     String?
+  coupon                       Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  stockApplied                 Boolean       @default(false)
+  estimatedDeliveryFrom        DateTime?     @db.Date
+  estimatedDeliveryTo          DateTime?     @db.Date
+  deliveryRegionName           String?
+  deliveryEstimateCalculatedAt DateTime?
+  items                        OrderItem[]
+  redemption                   CouponRedemption?
+  createdAt                    DateTime      @default(now())
+  updatedAt                    DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([paymentMethod, paymentStatus])
+  @@index([customerPhone])
+  @@index([couponId])
+}
+
+/// Singleton-style global delivery estimate configuration (id = "default").
+model DeliverySetting {
+  id                   String   @id @default("default")
+  preparationMinDays   Int      @default(2)
+  preparationMaxDays   Int      @default(3)
+  defaultTransitMinDays Int     @default(3)
+  defaultTransitMaxDays Int     @default(6)
+  cutoffTime           String   @default("14:00")
+  timezone             String   @default("Asia/Kolkata")
+  /// JS weekday numbers: 0 = Sunday … 6 = Saturday. Default Mon–Sat.
+  workingDays          Json     @default("[1,2,3,4,5,6]")
+  enabled              Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model DeliveryRegion {
+  id              String   @id @default(uuid())
+  name            String
+  /// Numeric PIN code prefixes (1–5 digits), stored as a JSON string array.
+  pincodePrefixes Json
+  transitMinDays  Int
+  transitMaxDays  Int
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model DeliveryHoliday {
+  id        String   @id @default(uuid())
+  /// Calendar date only (no time component).
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  variantId   String
+  productName String
+  sku         String?
+  size        String?
+  color       String?
+  qty         Int
+  unitPrice   Float
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+enum CouponType {
+  percent
+  fixed
+}
+
+model Coupon {
+  id              String              @id @default(uuid())
+  code            String              @unique
+  type            CouponType
+  value           Float
+  minSubtotal     Float?
+  maxDiscount     Float?
+  startsAt        DateTime?
+  endsAt          DateTime?
+  maxRedemptions  Int?
+  maxPerCustomer  Int?
+  isActive        Boolean             @default(true)
+  redemptionCount Int                 @default(0)
+  orders          Order[]
+  redemptions     CouponRedemption[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  phone     String
+  createdAt DateTime @default(now())
+
+  @@index([couponId, phone])
+}
+
+/// Singleton storefront brand and section copy (id = "default").
+model StoreSetting {
+  id                   String   @id @default("default")
+  logoUrl              String   @default("")
+  name                 String   @default("Baby Pleats")
+  subtitle             String   @default("Beautiful handmade kids' ethnic wear crafted with love for every special occasion.")
+  footerLine           String   @default("Handmade ethnic wear for little ones.")
+  browserTitle         String   @default("Handmade Kids Ethnic Wear")
+  collectionsTitle     String   @default("Browse Our Collections")
+  collectionsSubtitle  String   @default("Explore handcrafted ethnic styles for every little celebration.")
+  collectionsCta       String   @default("View All")
+  bestSellersTitle     String   @default("Best Sellers")
+  bestSellersSubtitle  String   @default("Our most-loved outfits — the ones families come back for.")
+  bestSellersCta       String   @default("View All Best Sellers")
+  instagramTitle       String   @default("Follow Us on Instagram")
+  instagramSubtitle    String   @default("Everyday moments and new drops at @babypleats")
+  instagramCta         String   @default("Visit Instagram")
+  questionTitle        String   @default("Have a Question?")
+  questionBody         String   @default("For custom outfits, bulk orders, or sizing help — message us on WhatsApp. We're happy to guide you.")
+  questionCta          String   @default("Message on WhatsApp")
+  shopSubtitle         String   @default("Handmade ethnic wear crafted for comfort and celebration.")
+  shopHelpTitle        String   @default("Need help choosing?")
+  shopHelpBody         String   @default("Tell us the occasion and age — we'll help you pick the right outfit.")
+  shopHelpCta          String   @default("Get in touch")
+  whatsappNumber       String   @default("919121581387")
+  whatsappDisplay      String   @default("+91 91215 81387")
+  instagramHandle      String   @default("@babypleats")
+  instagramUrl         String   @default("https://www.instagram.com/babypleats")
+  email                String   @default("hello@babypleats.com")
+  whatsappGreeting     String   @default("Hi Baby Pleats!")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model MediaAsset {
+  id         String   @id @default(uuid())
+  publicId   String   @unique
+  url        String
+  filename   String
+  alt        String   @default("")
+  mimeType   String
+  sizeBytes  Int?
+  uploadedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([uploadedAt])
+}
