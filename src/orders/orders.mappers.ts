@@ -1,4 +1,10 @@
-import type { Order, OrderItem, OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
+import type {
+  Order,
+  OrderItem,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from '@prisma/client';
 import { DateTime } from 'luxon';
 
 export type OrderWithItems = Order & { items: OrderItem[] };
@@ -31,10 +37,7 @@ function mapEstimatedDelivery(order: Order) {
   };
 }
 
-export function mapOrder(
-  order: OrderWithItems,
-  razorpay?: RazorpayPayload,
-) {
+export function mapOrder(order: OrderWithItems, razorpay?: RazorpayPayload) {
   return {
     id: order.id,
     status: order.status,

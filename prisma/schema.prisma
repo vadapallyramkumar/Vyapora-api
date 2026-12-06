@@ -8,18 +8,23 @@ datasource db {
 }
 
 model Category {
-  id          String    @id
-  slug        String    @unique
+  id          String     @id
+  slug        String     @unique
   name        String
   image       String
   description String
-  sortOrder   Int       @default(0)
-  isActive    Boolean   @default(true)
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
   /// Merchandising filter: budgetFriendly | readyToDispatch | bestseller
   filter      String?
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children    Category[] @relation("CategoryHierarchy")
   products    Product[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([parentId])
 }
 
 model Product {

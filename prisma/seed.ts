@@ -14,6 +14,7 @@ type Seed = {
     sortOrder: number;
     isActive: boolean;
     filter?: string | null;
+    parentId?: string | null;
   }>;
   products: Array<{
     id: string;
@@ -59,6 +60,7 @@ async function main() {
         sortOrder: c.sortOrder,
         isActive: c.isActive,
         filter: c.filter ?? null,
+        parentId: c.parentId ?? null,
       },
     });
   }

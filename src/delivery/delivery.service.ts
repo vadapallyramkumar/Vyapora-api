@@ -77,10 +77,8 @@ export class DeliveryService {
     const range = this.calculator.calculate({
       preparationMinDays: settings.preparationMinDays,
       preparationMaxDays: settings.preparationMaxDays,
-      transitMinDays:
-        matched?.transitMinDays ?? settings.defaultTransitMinDays,
-      transitMaxDays:
-        matched?.transitMaxDays ?? settings.defaultTransitMaxDays,
+      transitMinDays: matched?.transitMinDays ?? settings.defaultTransitMinDays,
+      transitMaxDays: matched?.transitMaxDays ?? settings.defaultTransitMaxDays,
       cutoffTime: settings.cutoffTime,
       timezone: settings.timezone,
       workingDays: parseWorkingDays(settings.workingDays),
@@ -111,7 +109,9 @@ export class DeliveryService {
    * Server-side estimate for checkout. Validates pincode and throws if
    * estimates cannot be produced. Never trusts client-provided dates.
    */
-  async snapshotForCheckout(pincodeRaw: string): Promise<DeliveryEstimateSnapshot> {
+  async snapshotForCheckout(
+    pincodeRaw: string,
+  ): Promise<DeliveryEstimateSnapshot> {
     const pincode = pincodeRaw.trim();
     if (!/^\d{6}$/.test(pincode)) {
       throw new BadRequestException('pincode must be exactly 6 digits');
@@ -295,9 +295,7 @@ export class DeliveryService {
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2002'
       ) {
-        throw new ConflictException(
-          'A holiday for this date already exists',
-        );
+        throw new ConflictException('A holiday for this date already exists');
       }
       throw e;
     }
@@ -332,9 +330,7 @@ export class DeliveryService {
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2002'
       ) {
-        throw new ConflictException(
-          'A holiday for this date already exists',
-        );
+        throw new ConflictException('A holiday for this date already exists');
       }
       throw e;
     }
@@ -386,9 +382,7 @@ function normalizePrefixes(prefixes: string[]): string[] {
   const seen = new Set<string>();
   for (const prefix of cleaned) {
     if (!/^\d{1,5}$/.test(prefix)) {
-      throw new BadRequestException(
-        'each pincode prefix must be 1–5 digits',
-      );
+      throw new BadRequestException('each pincode prefix must be 1–5 digits');
     }
     if (seen.has(prefix)) {
       throw new BadRequestException(

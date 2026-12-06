@@ -232,7 +232,8 @@ describe('MediaService Cloudinary uploads', () => {
 
     mockUploadStreamResult(undefined, {
       public_id: 'babypleats/abc',
-      secure_url: 'https://res.cloudinary.com/mdqbllsu/image/upload/babypleats/abc.png',
+      secure_url:
+        'https://res.cloudinary.com/mdqbllsu/image/upload/babypleats/abc.png',
       resource_type: 'image',
       format: 'png',
       bytes: PNG_1X1.length,

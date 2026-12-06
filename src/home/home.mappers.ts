@@ -1,8 +1,4 @@
-import type {
-  HeroImage,
-  PromotionalMessage,
-  SocialLink,
-} from '@prisma/client';
+import type { HeroImage, PromotionalMessage, SocialLink } from '@prisma/client';
 
 export function mapHeroImage(row: HeroImage) {
   return {

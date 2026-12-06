@@ -19,7 +19,10 @@ export async function snapshotCartItems(
   prisma: PrismaClient,
   items: CheckoutItemDto[],
 ): Promise<SnapshotLine[]> {
-  const merged = new Map<string, { productId: string; variantId: string; qty: number }>();
+  const merged = new Map<
+    string,
+    { productId: string; variantId: string; qty: number }
+  >();
   for (const item of items) {
     const key = `${item.productId}::${item.variantId}`;
     const current = merged.get(key);

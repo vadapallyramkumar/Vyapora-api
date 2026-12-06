@@ -20,7 +20,11 @@ import {
 } from 'class-validator';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const CATEGORY_FILTERS = ['budgetFriendly', 'readyToDispatch', 'bestseller'] as const;
+const CATEGORY_FILTERS = [
+  'budgetFriendly',
+  'readyToDispatch',
+  'bestseller',
+] as const;
 
 export class CreateCategoryDto {
   @IsOptional()
@@ -63,6 +67,14 @@ export class CreateCategoryDto {
   @ValidateIf((_, v) => v !== null && v !== '')
   @IsIn([...CATEGORY_FILTERS])
   filter?: (typeof CATEGORY_FILTERS)[number] | null;
+
+  /** Null / omitted = root category. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== '')
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  parentId?: string | null;
 }
 
 export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {}

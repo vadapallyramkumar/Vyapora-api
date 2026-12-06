@@ -70,6 +70,7 @@ export function mapCategory(c: {
   sortOrder: number;
   isActive: boolean;
   filter: string | null;
+  parentId?: string | null;
 }) {
   return {
     id: c.id,
@@ -79,6 +80,7 @@ export function mapCategory(c: {
     description: c.description,
     sortOrder: c.sortOrder,
     isActive: c.isActive,
+    parentId: c.parentId ?? null,
     ...(c.filter ? { filter: c.filter } : {}),
   };
 }

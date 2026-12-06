@@ -35,9 +35,7 @@ export class IsIanaTimezoneConstraint implements ValidatorConstraintInterface {
 }
 
 @ValidatorConstraint({ name: 'minNotGreaterThanMax', async: false })
-export class MinNotGreaterThanMaxConstraint
-  implements ValidatorConstraintInterface
-{
+export class MinNotGreaterThanMaxConstraint implements ValidatorConstraintInterface {
   validate(_value: unknown, args: ValidationArguments): boolean {
     const obj = args.object as Record<string, unknown>;
     const [minKey, maxKey] = args.constraints as [string, string];

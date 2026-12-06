@@ -18,7 +18,8 @@ function requireJwtSecret(): string {
       useFactory: (): JwtModuleOptions => ({
         secret: requireJwtSecret(),
         signOptions: {
-          expiresIn: (process.env.JWT_EXPIRES_IN?.trim() || '8h') as `${number}${'s' | 'm' | 'h' | 'd'}`,
+          expiresIn: (process.env.JWT_EXPIRES_IN?.trim() ||
+            '8h') as `${number}${'s' | 'm' | 'h' | 'd'}`,
         },
       }),
     }),

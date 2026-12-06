@@ -243,7 +243,8 @@ export class HomeService {
       data.mobileUrl =
         assertOptionalHttpUrl(body.mobileUrl, 'mobileUrl') ?? null;
     }
-    if (body.alt !== undefined) data.alt = assertNonEmptyString(body.alt, 'alt');
+    if (body.alt !== undefined)
+      data.alt = assertNonEmptyString(body.alt, 'alt');
     if (body.order !== undefined) {
       data.sortOrder = assertOptionalInt(body.order, 'order');
     }

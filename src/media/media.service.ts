@@ -9,10 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import type { MediaAsset } from '@prisma/client';
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  MAX_VIDEO_BYTES,
-  validateUploadedMedia,
-} from './media.validation';
+import { MAX_VIDEO_BYTES, validateUploadedMedia } from './media.validation';
 
 type CloudinaryResource = {
   public_id?: string;
@@ -85,10 +82,7 @@ export class MediaService {
   }
 
   private mediaFolder() {
-    return (
-      this.config.get<string>('CLOUDINARY_FOLDER')?.trim() ||
-      'babypleats'
-    );
+    return this.config.get<string>('CLOUDINARY_FOLDER')?.trim() || 'babypleats';
   }
 
   /**
@@ -131,8 +125,7 @@ export class MediaService {
     const { uploadPreset } = this.assertCloudinaryReady();
 
     const folder = this.mediaFolder();
-    const filename =
-      validated.originalname?.trim() || 'file';
+    const filename = validated.originalname?.trim() || 'file';
 
     const uploadOptions: {
       resource_type: 'image' | 'video';
@@ -458,12 +451,10 @@ export function extractCloudinaryErrorDetails(
     'Cloudinary request failed';
 
   const name = firstString(record.name) || firstString(nested?.name);
-  const httpCode = firstNumber(record.http_code) ?? firstNumber(nested?.http_code);
+  const httpCode =
+    firstNumber(record.http_code) ?? firstNumber(nested?.http_code);
   const errorCode = firstStringOrNumber(
-    record.error_code ??
-      record.code ??
-      nested?.error_code ??
-      nested?.code,
+    record.error_code ?? record.code ?? nested?.error_code ?? nested?.code,
   );
 
   return {

@@ -32,7 +32,7 @@ function mediaFileFilter(
     cb(
       new BadRequestException(
         `Unsupported media type "${mime || 'unknown'}". Allowed: ${ALLOWED_MEDIA_MIME_TYPES.join(', ')}`,
-      ) as unknown as Error,
+      ),
       false,
     );
     return;

@@ -79,8 +79,11 @@ export class CatalogService {
         where.tags = { contains: 'ready-to-dispatch' };
       } else if (cat?.filter === 'budgetFriendly') {
         where.tags = { contains: 'budget-friendly' };
+      } else if (cat) {
+        const categoryIds = await this.collectSelfAndDescendantIds(cat.id);
+        where.categoryId = { in: categoryIds };
       } else {
-        where.categoryId = cat?.id ?? query.category;
+        where.categoryId = query.category;
       }
     }
 
@@ -134,6 +137,12 @@ export class CatalogService {
       throw new BadRequestException('slug, name, and image are required');
     }
     const id = body.id ?? body.slug;
+    const parentId = this.normalizeParentId(body.parentId);
+    if (parentId === id) {
+      throw new BadRequestException('Category cannot be its own parent');
+    }
+    await this.assertParentExists(parentId);
+
     try {
       const row = await this.prisma.category.create({
         data: {
@@ -145,6 +154,7 @@ export class CatalogService {
           sortOrder: body.sortOrder ?? 0,
           isActive: body.isActive ?? true,
           filter: body.filter ?? null,
+          parentId,
         },
       });
       return mapCategory(row);
@@ -168,6 +178,23 @@ export class CatalogService {
     const existing = await this.prisma.category.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Category not found');
 
+    let nextParentId: string | null | undefined;
+    if (body.parentId !== undefined) {
+      nextParentId = this.normalizeParentId(body.parentId);
+      if (nextParentId === id) {
+        throw new BadRequestException('Category cannot be its own parent');
+      }
+      await this.assertParentExists(nextParentId);
+      if (nextParentId) {
+        const descendantIds = await this.collectDescendantIds(id);
+        if (descendantIds.includes(nextParentId)) {
+          throw new BadRequestException(
+            'Cannot set a descendant category as parent (circular relationship)',
+          );
+        }
+      }
+    }
+
     try {
       const row = await this.prisma.category.update({
         where: { id },
@@ -183,6 +210,7 @@ export class CatalogService {
             : {}),
           ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
           ...(body.filter !== undefined ? { filter: body.filter } : {}),
+          ...(nextParentId !== undefined ? { parentId: nextParentId } : {}),
         },
       });
       return mapCategory(row);
@@ -200,6 +228,15 @@ export class CatalogService {
   async deleteCategory(id: string) {
     const existing = await this.prisma.category.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Category not found');
+
+    const childCount = await this.prisma.category.count({
+      where: { parentId: id },
+    });
+    if (childCount > 0) {
+      throw new ConflictException(
+        'Category has subcategories; reassign or delete them first',
+      );
+    }
 
     const productCount = await this.prisma.product.count({
       where: { categoryId: id },
@@ -311,6 +348,50 @@ export class CatalogService {
         throw new NotFoundException('Product not found');
       }
       throw e;
+    }
+  }
+
+  /** Exposed for unit tests — collects a category and all descendants. */
+  async collectSelfAndDescendantIds(categoryId: string): Promise<string[]> {
+    const descendants = await this.collectDescendantIds(categoryId);
+    return [categoryId, ...descendants];
+  }
+
+  private async collectDescendantIds(categoryId: string): Promise<string[]> {
+    const rows = await this.prisma.category.findMany({
+      select: { id: true, parentId: true },
+    });
+    const byParent = new Map<string | null, string[]>();
+    for (const row of rows) {
+      const key = row.parentId;
+      const list = byParent.get(key) ?? [];
+      list.push(row.id);
+      byParent.set(key, list);
+    }
+
+    const result: string[] = [];
+    const stack = [...(byParent.get(categoryId) ?? [])];
+    while (stack.length) {
+      const id = stack.pop()!;
+      result.push(id);
+      const children = byParent.get(id);
+      if (children?.length) stack.push(...children);
+    }
+    return result;
+  }
+
+  private normalizeParentId(parentId?: string | null): string | null {
+    if (parentId == null || parentId === '') return null;
+    return parentId.trim();
+  }
+
+  private async assertParentExists(parentId: string | null) {
+    if (!parentId) return;
+    const parent = await this.prisma.category.findUnique({
+      where: { id: parentId },
+    });
+    if (!parent) {
+      throw new BadRequestException(`Unknown parentId ${parentId}`);
     }
   }
 

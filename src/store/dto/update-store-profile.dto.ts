@@ -10,7 +10,9 @@ import {
 } from 'class-validator';
 
 function trimString() {
-  return Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+  return Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
 }
 
 export class UpdateStoreProfileDto {

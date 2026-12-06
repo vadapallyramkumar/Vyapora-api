@@ -42,8 +42,7 @@ export class AuthService implements OnModuleInit {
 
   async ensureSeedAdmin(): Promise<void> {
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const name =
-      process.env.ADMIN_NAME?.trim() || DEFAULT_ADMIN_NAME;
+    const name = process.env.ADMIN_NAME?.trim() || DEFAULT_ADMIN_NAME;
 
     if (!email) {
       throw new Error('ADMIN_EMAIL must be set to seed the owner account');

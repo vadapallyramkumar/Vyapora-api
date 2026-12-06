@@ -325,8 +325,12 @@ export class OrdersService {
         where: { id },
         data: {
           ...(body.status ? { status: body.status } : {}),
-          ...(body.notes !== undefined ? { notes: body.notes.trim() || null } : {}),
-          ...(cancelling && existing.stockApplied ? { stockApplied: false } : {}),
+          ...(body.notes !== undefined
+            ? { notes: body.notes.trim() || null }
+            : {}),
+          ...(cancelling && existing.stockApplied
+            ? { stockApplied: false }
+            : {}),
         },
         include: INCLUDE_ITEMS,
       });
@@ -342,48 +346,54 @@ export class OrdersService {
     const from = rangeStart(range);
     const revenueWhere = this.revenueWhere(from);
 
-    const [revenueOrders, recentRows, itemRows, toShip, awaitingPayment, catalog] =
-      await Promise.all([
-        this.prisma.order.findMany({
-          where: revenueWhere,
-          select: {
-            total: true,
-            discount: true,
-            paymentMethod: true,
-          },
-        }),
-        this.prisma.order.findMany({
-          where: { createdAt: { gte: from } },
-          orderBy: { createdAt: 'desc' },
-          take: DASHBOARD_RECENT_LIMIT,
-          select: {
-            id: true,
-            customerName: true,
-            total: true,
-            currency: true,
-            status: true,
-            paymentMethod: true,
-            paymentStatus: true,
-            createdAt: true,
-          },
-        }),
-        this.prisma.orderItem.findMany({
-          where: { order: revenueWhere },
-          select: {
-            productId: true,
-            productName: true,
-            qty: true,
-            unitPrice: true,
-          },
-        }),
-        this.prisma.order.count({
-          where: { status: { in: [OrderStatus.new, OrderStatus.confirmed] } },
-        }),
-        this.prisma.order.count({
-          where: { status: OrderStatus.pending_payment },
-        }),
-        this.catalogSnapshot(),
-      ]);
+    const [
+      revenueOrders,
+      recentRows,
+      itemRows,
+      toShip,
+      awaitingPayment,
+      catalog,
+    ] = await Promise.all([
+      this.prisma.order.findMany({
+        where: revenueWhere,
+        select: {
+          total: true,
+          discount: true,
+          paymentMethod: true,
+        },
+      }),
+      this.prisma.order.findMany({
+        where: { createdAt: { gte: from } },
+        orderBy: { createdAt: 'desc' },
+        take: DASHBOARD_RECENT_LIMIT,
+        select: {
+          id: true,
+          customerName: true,
+          total: true,
+          currency: true,
+          status: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.orderItem.findMany({
+        where: { order: revenueWhere },
+        select: {
+          productId: true,
+          productName: true,
+          qty: true,
+          unitPrice: true,
+        },
+      }),
+      this.prisma.order.count({
+        where: { status: { in: [OrderStatus.new, OrderStatus.confirmed] } },
+      }),
+      this.prisma.order.count({
+        where: { status: OrderStatus.pending_payment },
+      }),
+      this.catalogSnapshot(),
+    ]);
 
     const revenue = roundMoney(
       revenueOrders.reduce((sum, row) => sum + row.total, 0),
@@ -519,7 +529,9 @@ export class OrdersService {
     for (const product of products) {
       if (!product.isActive) continue;
       productsActive += 1;
-      const variants = parseVariants(product.variants).filter((v) => v.isActive);
+      const variants = parseVariants(product.variants).filter(
+        (v) => v.isActive,
+      );
       const stock = variants.reduce((sum, v) => sum + v.stock, 0);
       if (stock <= LOW_STOCK_THRESHOLD) lowStock += 1;
     }

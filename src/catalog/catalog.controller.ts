@@ -32,9 +32,7 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get('categories')
-  async listCategories(
-    @Query('includeInactive') includeInactive?: string,
-  ) {
+  async listCategories(@Query('includeInactive') includeInactive?: string) {
     const data = await this.catalog.listCategories({
       includeInactive: parseBool(includeInactive) === true,
     });
@@ -61,10 +59,7 @@ export class CatalogController {
 
   @Put('categories/:id')
   @UseGuards(JwtAuthGuard)
-  async putCategory(
-    @Param('id') id: string,
-    @Body() body: UpdateCategoryDto,
-  ) {
+  async putCategory(@Param('id') id: string, @Body() body: UpdateCategoryDto) {
     const data = await this.catalog.updateCategory(id, body);
     return { data };
   }
@@ -123,20 +118,14 @@ export class CatalogController {
 
   @Patch('products/:id')
   @UseGuards(JwtAuthGuard)
-  async patchProduct(
-    @Param('id') id: string,
-    @Body() body: UpdateProductDto,
-  ) {
+  async patchProduct(@Param('id') id: string, @Body() body: UpdateProductDto) {
     const data = await this.catalog.updateProduct(id, body);
     return { data };
   }
 
   @Put('products/:id')
   @UseGuards(JwtAuthGuard)
-  async putProduct(
-    @Param('id') id: string,
-    @Body() body: UpdateProductDto,
-  ) {
+  async putProduct(@Param('id') id: string, @Body() body: UpdateProductDto) {
     const data = await this.catalog.updateProduct(id, body);
     return { data };
   }

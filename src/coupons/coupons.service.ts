@@ -4,18 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  CouponType,
-  OrderStatus,
-  Prisma,
-  type Coupon,
-} from '@prisma/client';
+import { CouponType, OrderStatus, Prisma, type Coupon } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeShipping, roundMoney } from '../orders/shipping';
-import {
-  linesSubtotal,
-  snapshotCartItems,
-} from '../orders/snapshot-items';
+import { linesSubtotal, snapshotCartItems } from '../orders/snapshot-items';
 import {
   assertCouponWindow,
   computeCouponDiscount,
@@ -58,7 +50,8 @@ export class CouponsService {
       startsAt: parseOptionalDate(body.startsAt, 'start'),
       endsAt: parseOptionalDate(body.endsAt, 'end'),
       maxRedemptions: body.maxRedemptions ?? null,
-      maxPerCustomer: body.maxPerCustomer === undefined ? 1 : body.maxPerCustomer,
+      maxPerCustomer:
+        body.maxPerCustomer === undefined ? 1 : body.maxPerCustomer,
       isActive: body.isActive ?? true,
     };
     if (data.type === CouponType.percent && data.value > 100) {
@@ -197,7 +190,9 @@ export class CouponsService {
     if (coupon.maxRedemptions != null) {
       const used = await this.usageCount(db, coupon.id);
       if (used >= coupon.maxRedemptions) {
-        throw new BadRequestException('This coupon has reached its usage limit');
+        throw new BadRequestException(
+          'This coupon has reached its usage limit',
+        );
       }
     }
 
@@ -232,7 +227,10 @@ export class CouponsService {
     return completed + pending;
   }
 
-  private toCouponPatch(body: UpdateCouponDto, existing: Coupon): Prisma.CouponUpdateInput {
+  private toCouponPatch(
+    body: UpdateCouponDto,
+    existing: Coupon,
+  ): Prisma.CouponUpdateInput {
     const type = body.type ?? existing.type;
     const value = body.value ?? existing.value;
     if (type === CouponType.percent && value > 100) {
@@ -245,8 +243,12 @@ export class CouponsService {
         : {}),
       ...(body.type !== undefined ? { type: body.type } : {}),
       ...(body.value !== undefined ? { value: body.value } : {}),
-      ...(body.minSubtotal !== undefined ? { minSubtotal: body.minSubtotal } : {}),
-      ...(body.maxDiscount !== undefined ? { maxDiscount: body.maxDiscount } : {}),
+      ...(body.minSubtotal !== undefined
+        ? { minSubtotal: body.minSubtotal }
+        : {}),
+      ...(body.maxDiscount !== undefined
+        ? { maxDiscount: body.maxDiscount }
+        : {}),
       ...(body.startsAt !== undefined
         ? { startsAt: parseOptionalDate(body.startsAt, 'start') }
         : {}),
@@ -264,9 +266,14 @@ export class CouponsService {
   }
 }
 
-function parseOptionalDate(value: string | null | undefined, bound: 'start' | 'end') {
+function parseOptionalDate(
+  value: string | null | undefined,
+  bound: 'start' | 'end',
+) {
   if (value == null || value === '') return null;
-  const raw = value.includes('T') ? value : `${value}T${bound === 'end' ? '23:59:59.999' : '00:00:00.000'}Z`;
+  const raw = value.includes('T')
+    ? value
+    : `${value}T${bound === 'end' ? '23:59:59.999' : '00:00:00.000'}Z`;
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) {
     throw new BadRequestException(`Invalid ${bound} date`);
