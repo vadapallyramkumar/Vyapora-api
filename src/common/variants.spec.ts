@@ -150,6 +150,71 @@ describe('validateProductVariants', () => {
     expect(result.variants).toHaveLength(2);
     expect(result.options.map((o) => o.name)).toEqual(['Material', 'Length']);
   });
+
+  it('accepts omitted original price and keeps it undefined', () => {
+    const result = validateProductVariants({
+      productType: 'simple',
+      variants: [
+        {
+          id: 'plain',
+          sku: 'plain',
+          options: {},
+          price: { selling: 499, currency: 'INR' },
+          stock: 3,
+          isActive: true,
+        },
+      ],
+    });
+    expect(result.variants[0]?.price.selling).toBe(499);
+    expect(result.variants[0]?.price.original).toBeUndefined();
+    expect('original' in result.variants[0]!.price).toBe(false);
+  });
+
+  it('accepts clearing a previously set original price', () => {
+    const withOriginal = normalizeVariant({
+      id: 'cleared',
+      sku: 'cleared',
+      options: {},
+      price: { selling: 800, original: 1000, currency: 'INR' },
+      stock: 1,
+      isActive: true,
+    });
+    expect(withOriginal.price.original).toBe(1000);
+
+    const cleared = normalizeVariant({
+      id: 'cleared',
+      sku: 'cleared',
+      options: {},
+      price: { selling: 800, currency: 'INR' },
+      stock: 1,
+      isActive: true,
+    });
+    expect(cleared.price.original).toBeUndefined();
+    expect('original' in cleared.price).toBe(false);
+
+    const validated = validateProductVariants({
+      productType: 'simple',
+      variants: [cleared],
+    });
+    expect(validated.variants[0]?.price.original).toBeUndefined();
+  });
+
+  it('accepts original equal to selling price', () => {
+    const result = validateProductVariants({
+      productType: 'simple',
+      variants: [
+        {
+          id: 'eq',
+          sku: 'eq',
+          options: {},
+          price: { selling: 500, original: 500, currency: 'INR' },
+          stock: 1,
+          isActive: true,
+        },
+      ],
+    });
+    expect(result.variants[0]?.price.original).toBe(500);
+  });
 });
 
 describe('sku helpers', () => {
