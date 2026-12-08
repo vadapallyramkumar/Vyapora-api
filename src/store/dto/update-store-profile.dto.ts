@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsOptional,
   IsString,
   IsUrl,
   Matches,
@@ -213,4 +214,14 @@ export class UpdateStoreProfileDto {
     message: 'inkColor must be a hex color like #7A1B30',
   })
   inkColor!: string;
+
+  /** Product / SKU id prefix (empty = no prefix). Letters, numbers, hyphen. */
+  @IsOptional()
+  @trimString()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[a-zA-Z0-9-]*$/, {
+    message: 'skuPrefix may only contain letters, numbers, and hyphens',
+  })
+  skuPrefix?: string;
 }

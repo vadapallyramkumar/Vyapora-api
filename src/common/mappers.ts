@@ -1,13 +1,13 @@
-export type ApiVariant = {
-  id: string;
-  sku: string;
-  size: string;
-  color: string;
-  price: { selling: number; original?: number; currency: 'INR' };
-  stock: number;
-  isActive: boolean;
-  image?: string;
-};
+import {
+  deriveOptionDefs,
+  normalizeOptionDefs,
+  normalizeVariants,
+  resolveProductType,
+  type ApiVariant,
+  type ProductOptionDef,
+} from './variants';
+
+export type { ApiVariant, ProductOptionDef, ProductType } from './variants';
 
 export type ColorGallery = { color: string; images: string[] };
 
@@ -23,6 +23,8 @@ export type ProductRow = {
   images: string;
   colorGalleries: string;
   variants: string;
+  productType?: string | null;
+  options?: string | null;
   isNew: boolean;
   featured: boolean;
   isActive: boolean;
@@ -43,6 +45,10 @@ function parseJson<T>(raw: string, fallback: T): T {
 
 export function serializeVariants(variants: ApiVariant[]) {
   return JSON.stringify(variants);
+}
+
+export function serializeOptions(options: ProductOptionDef[]) {
+  return JSON.stringify(options);
 }
 
 export function serializeCare(care: string[]) {
@@ -86,10 +92,24 @@ export function mapCategory(c: {
 }
 
 export function mapProduct(row: ProductRow, includeInactiveVariants = false) {
-  const allVariants = parseJson<ApiVariant[]>(row.variants, []);
+  const allVariants = normalizeVariants(parseJson(row.variants, []));
   const variants = includeInactiveVariants
     ? allVariants
     : allVariants.filter((v) => v.isActive);
+
+  const storedOptions = parseJson<unknown>(row.options ?? '[]', []);
+  const options = normalizeOptionDefs(storedOptions, allVariants);
+  const productType = resolveProductType(
+    row.productType,
+    allVariants,
+    options.length ? options : deriveOptionDefs(allVariants),
+  );
+  const resolvedOptions =
+    productType === 'simple'
+      ? []
+      : options.length
+        ? options
+        : deriveOptionDefs(variants.length ? variants : allVariants);
 
   const active = variants.filter((v) => v.isActive);
   const priceSource = active.length ? active : variants;
@@ -106,8 +126,10 @@ export function mapProduct(row: ProductRow, includeInactiveVariants = false) {
       }
     : { selling: 0, currency: 'INR' as const };
 
-  const sizes = [...new Set(active.map((v) => v.size))];
-  const colors = [...new Set(active.map((v) => v.color))];
+  const sizes = [...new Set(active.map((v) => v.size).filter((v) => v.trim()))];
+  const colors = [
+    ...new Set(active.map((v) => v.color).filter((v) => v.trim())),
+  ];
   const stock = active.reduce((sum, v) => sum + v.stock, 0);
 
   const withDiscount = variants.map((v) => ({
@@ -128,6 +150,8 @@ export function mapProduct(row: ProductRow, includeInactiveVariants = false) {
     care: parseJson<string[]>(row.care, []),
     images: parseJson<string[]>(row.images, []),
     colorGalleries: parseJson<ColorGallery[]>(row.colorGalleries, []),
+    productType,
+    options: resolvedOptions,
     variants: withDiscount,
     priceFrom,
     sizes,

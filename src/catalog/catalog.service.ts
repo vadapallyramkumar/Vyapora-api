@@ -14,9 +14,13 @@ import {
   serializeCare,
   serializeGalleries,
   serializeImages,
+  serializeOptions,
   serializeTags,
   serializeVariants,
+  type ProductOptionDef,
+  type ProductType,
 } from '../common/mappers';
+import { validateProductVariants } from '../common/variants';
 import type {
   CreateCategoryDto,
   CreateProductDto,
@@ -250,19 +254,21 @@ export class CatalogService {
     await this.prisma.category.delete({ where: { id } });
   }
 
-  async createProduct(body: ProductWriteBody) {
-    this.assertProductWrite(body);
+  async createProduct(body: CreateProductDto) {
+    const normalized = this.normalizeProductWrite(body);
     const id = body.id ?? body.slug;
     const category = await this.prisma.category.findUnique({
-      where: { id: body.categoryId },
+      where: { id: normalized.categoryId },
     });
     if (!category) {
-      throw new BadRequestException(`Unknown categoryId ${body.categoryId}`);
+      throw new BadRequestException(
+        `Unknown categoryId ${normalized.categoryId}`,
+      );
     }
 
     try {
       const row = await this.prisma.product.create({
-        data: this.toProductData(body, id),
+        data: this.toProductData(normalized, id),
       });
       return mapProduct(row, true);
     } catch (e) {
@@ -289,7 +295,7 @@ export class CatalogService {
       }
     }
 
-    const merged: ProductWriteBody = {
+    const merged = {
       slug: body.slug ?? existing.slug,
       name: body.name ?? existing.name,
       categoryId: body.categoryId ?? existing.categoryId,
@@ -304,9 +310,16 @@ export class CatalogService {
       colorGalleries:
         body.colorGalleries ??
         (JSON.parse(existing.colorGalleries || '[]') as ColorGallery[]),
+      productType:
+        body.productType ??
+        (existing.productType as ProductType | undefined) ??
+        undefined,
+      options:
+        body.options ??
+        (JSON.parse(existing.options || '[]') as ProductOptionDef[]),
       variants:
         body.variants ??
-        (JSON.parse(existing.variants || '[]') as ApiVariant[]),
+        (JSON.parse(existing.variants || '[]') as unknown[]),
       isNew: body.isNew ?? existing.isNew,
       featured: body.featured ?? existing.featured,
       isActive: body.isActive ?? existing.isActive,
@@ -318,12 +331,14 @@ export class CatalogService {
       tags: body.tags ?? (JSON.parse(existing.tags || '[]') as string[]),
     };
 
-    this.assertProductWrite(merged);
+    const normalized = this.normalizeProductWrite(
+      merged as Parameters<CatalogService['normalizeProductWrite']>[0],
+    );
 
     try {
       const row = await this.prisma.product.update({
         where: { id },
-        data: this.toProductData(merged, id),
+        data: this.toProductData(normalized, id),
       });
       return mapProduct(row, true);
     } catch (e) {
@@ -395,7 +410,14 @@ export class CatalogService {
     }
   }
 
-  private toProductData(body: ProductWriteBody, id: string) {
+  private toProductData(
+    body: ProductWriteBody & {
+      productType: ProductType;
+      options: ProductOptionDef[];
+      variants: ApiVariant[];
+    },
+    id: string,
+  ) {
     return {
       id,
       slug: body.slug,
@@ -407,6 +429,8 @@ export class CatalogService {
       care: serializeCare(body.care ?? []),
       images: serializeImages(body.images),
       colorGalleries: serializeGalleries(body.colorGalleries ?? []),
+      productType: body.productType,
+      options: serializeOptions(body.options),
       variants: serializeVariants(body.variants),
       isNew: body.isNew ?? false,
       featured: body.featured ?? false,
@@ -434,15 +458,40 @@ export class CatalogService {
     }
   }
 
-  private assertProductWrite(body: ProductWriteBody) {
+  private normalizeProductWrite(
+    body: Pick<ProductWriteBody, 'slug' | 'name' | 'categoryId' | 'images'> &
+      Partial<ProductWriteBody> & {
+        productType?: ProductType;
+        options?: ProductOptionDef[];
+        variants?: unknown;
+      },
+  ) {
     if (!body.slug?.trim() || !body.name?.trim() || !body.categoryId?.trim()) {
       throw new BadRequestException('slug, name, and categoryId are required');
     }
     if (!body.images?.length) {
       throw new BadRequestException('images must include at least one URL');
     }
-    if (!body.variants?.length) {
-      throw new BadRequestException('variants must include at least one item');
-    }
+
+    const validated = validateProductVariants({
+      productType: body.productType,
+      options: body.options,
+      variants: body.variants,
+    });
+
+    return {
+      ...body,
+      slug: body.slug,
+      name: body.name,
+      categoryId: body.categoryId,
+      images: body.images,
+      productType: validated.productType,
+      options: validated.options,
+      variants: validated.variants,
+    } as ProductWriteBody & {
+      productType: ProductType;
+      options: ProductOptionDef[];
+      variants: ApiVariant[];
+    };
   }
 }

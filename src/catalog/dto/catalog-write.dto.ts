@@ -7,6 +7,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -106,15 +107,22 @@ export class VariantDto {
   @MaxLength(120)
   sku!: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(60)
-  size!: string;
+  /** Canonical option map. Prefer this over legacy size/color. */
+  @IsOptional()
+  @IsObject()
+  options?: Record<string, string>;
 
+  /** @deprecated Prefer options.Size — kept for backward compatibility */
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(60)
-  color!: string;
+  size?: string;
+
+  /** @deprecated Prefer options.Colour — kept for backward compatibility */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  color?: string;
 
   @ValidateNested()
   @Type(() => VariantPriceDto)
@@ -133,6 +141,19 @@ export class VariantDto {
   image?: string;
 }
 
+export class ProductOptionDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  values!: string[];
+}
+
 export class ColorGalleryDto {
   @IsString()
   @MinLength(1)
@@ -140,7 +161,6 @@ export class ColorGalleryDto {
   color!: string;
 
   @IsArray()
-  @ArrayMinSize(1)
   @IsUrl(
     { protocols: ['http', 'https'], require_protocol: true },
     { each: true },
@@ -208,6 +228,16 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => ColorGalleryDto)
   colorGalleries?: ColorGalleryDto[];
+
+  @IsOptional()
+  @IsIn(['simple', 'variable'])
+  productType?: 'simple' | 'variable';
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductOptionDto)
+  options?: ProductOptionDto[];
 
   @IsArray()
   @ArrayMinSize(1)

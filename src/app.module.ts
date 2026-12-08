@@ -11,6 +11,7 @@ import { OrdersModule } from './orders/orders.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { DeliveryModule } from './delivery/delivery.module';
 import { StoreModule } from './store/store.module';
+import { OptionPresetsModule } from './option-presets/option-presets.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { StoreModule } from './store/store.module';
     CouponsModule,
     DeliveryModule,
     StoreModule,
+    OptionPresetsModule,
   ],
   controllers: [HealthController],
 })

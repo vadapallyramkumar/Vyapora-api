@@ -1,12 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
-import type { ApiVariant } from '../common/mappers';
 import { serializeVariants } from '../common/mappers';
+import { normalizeVariants, type ApiVariant } from '../common/variants';
 
 function parseVariants(raw: string): ApiVariant[] {
   try {
-    const parsed = JSON.parse(raw) as ApiVariant[];
-    return Array.isArray(parsed) ? parsed : [];
+    return normalizeVariants(JSON.parse(raw));
   } catch {
     return [];
   }

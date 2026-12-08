@@ -54,6 +54,7 @@ export class StoreService {
         accentSoftColor: body.accentSoftColor,
         borderColor: body.borderColor,
         inkColor: body.inkColor,
+        ...(body.skuPrefix !== undefined ? { skuPrefix: body.skuPrefix } : {}),
       },
     });
     return mapStoreProfile(row);

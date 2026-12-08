@@ -51,16 +51,30 @@ export function mapOrder(order: OrderWithItems, razorpay?: RazorpayPayload) {
       state: order.state,
       pincode: order.pincode,
     },
-    items: order.items.map((item) => ({
-      productId: item.productId,
-      variantId: item.variantId,
-      productName: item.productName,
-      sku: item.sku ?? undefined,
-      size: item.size ?? undefined,
-      color: item.color ?? undefined,
-      qty: item.qty,
-      unitPrice: item.unitPrice,
-    })),
+    items: order.items.map((item) => {
+      let options: Record<string, string> | undefined;
+      if (item.options) {
+        try {
+          const parsed = JSON.parse(item.options) as Record<string, string>;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            options = parsed;
+          }
+        } catch {
+          options = undefined;
+        }
+      }
+      return {
+        productId: item.productId,
+        variantId: item.variantId,
+        productName: item.productName,
+        sku: item.sku ?? undefined,
+        size: item.size ?? undefined,
+        color: item.color ?? undefined,
+        ...(options ? { options } : {}),
+        qty: item.qty,
+        unitPrice: item.unitPrice,
+      };
+    }),
     totals: {
       subtotal: order.subtotal,
       discount: order.discount,

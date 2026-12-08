@@ -39,6 +39,10 @@ model Product {
   care           String   @default("[]")
   images         String
   colorGalleries String   @default("[]")
+  /// simple | variable — simple products keep one default sellable variant
+  productType    String   @default("variable")
+  /// JSON ProductOptionDef[] e.g. [{ "name": "Size", "values": ["S","M"] }]
+  options        String   @default("[]")
   variants       String
   isNew          Boolean  @default(false)
   featured       Boolean  @default(false)
@@ -48,6 +52,20 @@ model Product {
   tags           String   @default("[]")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+/// Admin-managed reusable option value lists (kids sizes, adult sizes, etc.).
+model OptionPreset {
+  id         String   @id @default(uuid())
+  name       String
+  optionName String
+  /// JSON string[]
+  values     String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([sortOrder])
 }
 
 enum SocialMediaType {
@@ -206,6 +224,8 @@ model OrderItem {
   sku         String?
   size        String?
   color       String?
+  /// JSON snapshot of variant options at purchase time
+  options     String?
   qty         Int
   unitPrice   Float
 
@@ -286,6 +306,8 @@ model StoreSetting {
   accentSoftColor      String   @default("#FBF0F4")
   borderColor          String   @default("#E8D0DA")
   inkColor             String   @default("#7A1B30")
+  /// Prefix for generated product IDs / SKUs (empty = no prefix). Formerly hardcoded "bp".
+  skuPrefix            String   @default("")
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 }

@@ -36,6 +36,7 @@ export function mapStoreProfile(row: StoreSetting) {
     accentSoftColor: row.accentSoftColor,
     borderColor: row.borderColor,
     inkColor: row.inkColor,
+    skuPrefix: row.skuPrefix ?? '',
     updatedAt: row.updatedAt.toISOString(),
   };
 }

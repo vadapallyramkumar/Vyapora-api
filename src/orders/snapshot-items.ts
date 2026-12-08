@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
-import type { ApiVariant } from '../common/mappers';
+import {
+  formatVariantLabel,
+  normalizeVariants,
+  type ApiVariant,
+} from '../common/variants';
 import type { CheckoutItemDto } from './dto/checkout.dto';
 import { roundMoney } from './shipping';
 
@@ -11,6 +15,7 @@ export type SnapshotLine = {
   sku: string | null;
   size: string | null;
   color: string | null;
+  options: string | null;
   qty: number;
   unitPrice: number;
 };
@@ -56,7 +61,7 @@ export async function snapshotCartItems(
     }
     if (variant.stock < item.qty) {
       throw new BadRequestException(
-        `Not enough stock for ${product.name} (${variant.color} · ${variant.size})`,
+        `Not enough stock for ${product.name} (${formatVariantLabel(variant)})`,
       );
     }
     lines.push({
@@ -64,8 +69,12 @@ export async function snapshotCartItems(
       variantId: variant.id,
       productName: product.name,
       sku: variant.sku ?? null,
-      size: variant.size ?? null,
-      color: variant.color ?? null,
+      size: variant.size || null,
+      color: variant.color || null,
+      options:
+        Object.keys(variant.options).length > 0
+          ? JSON.stringify(variant.options)
+          : null,
       qty: item.qty,
       unitPrice: variant.price.selling,
     });
@@ -81,8 +90,7 @@ export function linesSubtotal(lines: SnapshotLine[]) {
 
 function parseVariants(raw: string): ApiVariant[] {
   try {
-    const parsed = JSON.parse(raw) as ApiVariant[];
-    return Array.isArray(parsed) ? parsed : [];
+    return normalizeVariants(JSON.parse(raw));
   } catch {
     return [];
   }

@@ -137,6 +137,7 @@ export class OrdersService {
               sku: line.sku,
               size: line.size,
               color: line.color,
+              options: line.options,
               qty: line.qty,
               unitPrice: line.unitPrice,
             })),
